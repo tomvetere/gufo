@@ -35,6 +35,23 @@ class TestGridConstruction:
         with pytest.raises(TypeError, match="Chart instance"):
             g[0, 0] = "not a chart"
 
+    @pytest.mark.parametrize("idx", [
+        0, "a", "ab", b"\x00\x01", (0,), (0, 1, 2), [0, 1], (0.5, 1), (0, "1"),
+        (True, 0), (0, np.bool_(False)), (np.timedelta64(1, "D"), 0),
+    ])
+    def test_setitem_rejects_malformed_index(self, idx):
+        g = Grid(2, 2)
+        message = r"Grid panel index.*g\[row, col\]"
+        with pytest.raises(TypeError, match=message):
+            g[idx] = chart()
+
+    def test_setitem_accepts_numpy_integers(self, sample_df):
+        g = Grid(2, 2)
+        g[np.int64(1), np.uint8(0)] = chart(sample_df).scatter("x", "y")
+        _, axes = g._render()
+        assert axes[1, 0].has_data()
+        assert axes[1, 0].get_visible()
+
     def test_setitem_rejects_out_of_range(self):
         g = Grid(2, 2)
         with pytest.raises(IndexError, match="out of range"):
