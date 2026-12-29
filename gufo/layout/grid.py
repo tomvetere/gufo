@@ -1,4 +1,6 @@
 """Grid — multi-panel layout container for Chart objects."""
+from operator import index
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -29,12 +31,24 @@ class Grid:
     def __setitem__(self, idx, panel_chart):
         if not isinstance(panel_chart, Chart):
             raise TypeError("Panel must be a Chart instance.")
-        r, c = idx
+        try:
+            if not isinstance(idx, (tuple, range)):
+                raise TypeError
+            r, c = idx
+            booleans = (bool, np.bool_)
+            if isinstance(r, booleans) or isinstance(c, booleans):
+                raise TypeError
+            r, c = index(r), index(c)
+        except (TypeError, ValueError):
+            raise TypeError(
+                "Grid panel index must be a pair of integers. "
+                "Use g[row, col] = chart."
+            ) from None
         if not (0 <= r < self._rows and 0 <= c < self._cols):
             raise IndexError(
                 f"Index {idx} out of range for {self._rows}x{self._cols} grid."
             )
-        self._panels[idx] = panel_chart
+        self._panels[r, c] = panel_chart
 
     def __getitem__(self, idx):
         raise TypeError(
